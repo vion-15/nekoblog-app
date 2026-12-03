@@ -6,11 +6,31 @@ import (
 )
 
 func SetupRouter() *gin.Engine {
-	// Default untuk Logger dan Recovery bawaan gin
-	r := gin.Default()
+
+	r := gin.New()
+
+	// Konfigurasi Request ID
+	r.Use(middleware.ConfigRequestID())
+
+	// Konfigurasi Logger
+	r.Use(middleware.ConfigLogger())
+
+	// Middelware Recovery bawaan Gin
+	r.Use(gin.Recovery())
 
 	// Konfigurasi CORS
 	r.Use(middleware.ConfigCORS())
 
+	// api := r.Group("/api")
+	// {
+	// 	auth := api.Group("/auth")
+	// 	{
+	// auth.POST("/signup", "diisi handler atau langsung controllers")
+	// 	}
+	// }
+
 	return r
 }
+
+// middleware:
+// logging, recovery, CORS, request ID,

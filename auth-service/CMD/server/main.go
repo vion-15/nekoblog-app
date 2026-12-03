@@ -5,11 +5,18 @@ import (
 	"log"
 	"os"
 
+	"github.com/joho/godotenv"
 	"github.com/vion-15/nekoblog-app/auth-service/internal/auth/routes"
 	"github.com/vion-15/nekoblog-app/auth-service/internal/common/database"
 )
 
 func main() {
+
+	errLoad := godotenv.Load("../../.env.development")
+	if errLoad != nil {
+		log.Fatal("Failed to load .env", errLoad)
+	}
+
 	_, err := database.ConnectDatabase()
 	if err != nil {
 		log.Fatalf("Failed connect to database: %v", err)

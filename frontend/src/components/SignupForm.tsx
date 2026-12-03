@@ -1,5 +1,6 @@
 "use client"
 
+import { signup } from "@/actions/auth";
 import DialogBoxConfirm from "@/components/DialogBoxConfirm";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,12 +17,14 @@ import * as z from "zod";
 
 const formSchema = z.object({
     email: z
-        .string()
-        .max(254, "Maximum email is 254 characters"),
+        .email(),
     password: z
         .string()
-        .min(8, "Minimal password is 8 characters")
-        .max(16, "Maximal password is 16 characters"),
+        .min(8, "Minimal password is 8 characters.")
+        .max(16, "Maximal password is 16 characters.")
+        .regex(/[a-zA-Z]/, "Contain at least one letter.")
+        .regex(/[0-9]/, "Contain at least one number.")
+        .regex(/[^a-zA-Z0-9]/, "Contain at least one special character."),
     confirm: z
         .string(),
 })
@@ -78,8 +81,12 @@ export default function SignupForm() {
 
     }, [isDirty, handlePopstate])
 
-    function onSubmit(data: z.infer<typeof formSchema>) {
-        console.log(data);
+    async function onSubmit(data: z.infer<typeof formSchema>) {
+        try {
+            await signup(data);
+        } catch (error) {
+            console.error(error);
+        }
     }
     return (
         <>
@@ -133,6 +140,7 @@ export default function SignupForm() {
                                                 autoComplete="off"
                                                 className="placeholder:text-sm text-sm lg:text-base lg:placeholder:text-base"
                                                 type={showPassword ? "text" : "password"}
+                                                required
                                             />
                                             <InputGroupAddon align="inline-end">
                                                 {showPassword ? <Button variant="ghost" onClick={() => setShowPassword(false)}>
@@ -165,6 +173,7 @@ export default function SignupForm() {
                                                 autoComplete="off"
                                                 className="placeholder:text-sm text-sm lg:text-base lg:placeholder:text-base"
                                                 type={showConfirmPassword ? "text" : "password"}
+                                                required
                                             />
                                             <InputGroupAddon align="inline-end">
                                                 {showConfirmPassword ? <Button variant="ghost" onClick={() => setShowConfirmPassword(false)}>
