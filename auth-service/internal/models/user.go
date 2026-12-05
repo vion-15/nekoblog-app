@@ -11,12 +11,12 @@ type UserRole string
 
 const (
 	RoleAdmin UserRole = "admin"
-	RoleUser  UserRole = "blogger"
+	RoleUser  UserRole = "client"
 )
 
 type User struct {
 	ID           uuid.UUID `gorm:"type:uuid;primarykey;not null" json:"id"`
-	Username     string    `gorm:"type:varchar(50);unique;not null" json:"username"`
+	Username     string    `gorm:"type:varchar(50);uniqueIndex:uidx_users_username;not null" json:"username"`
 	Email        string    `gorm:"type:varchar(100);not null;uniqueIndex:uidx_users_email" json:"email"`
 	PasswordHash string    `gorm:"type:text;not null" json:"-"`
 	Image        string    `gorm:"type:text" json:"image"`
@@ -28,6 +28,6 @@ type User struct {
 
 func (u *User) BeforeCreate(tx *gorm.DB) (err error) {
 	u.ID = uuid.New()
-	tx.Model(u).Update("Role", RoleUser)
+	u.Role = RoleUser
 	return
 }

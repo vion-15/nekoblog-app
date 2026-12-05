@@ -1,9 +1,16 @@
 package service
 
 import (
+	"crypto/rand"
 	"errors"
+	"fmt"
+	"math/big"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/vion-15/nekoblog-app/auth-service/internal/auth/domain"
+	"github.com/vion-15/nekoblog-app/auth-service/internal/models"
+	"golang.org/x/crypto/bcrypt"
 )
 
 type SignupInput struct {
@@ -31,15 +38,62 @@ func (s *SignupService) Signup(input SignupInput) error {
 		return errPassword
 	}
 
-	return nil
+	hashPassword, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 
+	if err != nil {
+		return fmt.Errorf("failed to hash password: %w", err)
+	}
+
+	var username = ""
+
+	for i := 0; i < 5; i++ {
+		usernameRaw, errGenerate := GenerateUsername()
+
+		if errGenerate != nil {
+			return errGenerate
+		}
+
+		errCheck := s.repo.CheckUsername(usernameRaw)
+
+		if errCheck == nil {
+			username = usernameRaw
+		}
+
+		if errCheck != nil {
+			if errors.Is(errCheck, domain.ErrUsernameExist) {
+				continue
+			}
+			return errCheck
+		}
+
+		data := &models.User{
+			Username:     username,
+			Email:        email,
+			PasswordHash: string(hashPassword),
+			Image:        "",
+			IsActive:     true,
+		}
+
+		errCreate := s.repo.Create(data)
+
+		if errCreate != nil {
+			if errors.Is(errCreate, domain.ErrUsernameExist) {
+				continue
+			} else if errors.Is(errCreate, domain.ErrEmailExists) {
+				return errCreate
+			}
+			return errCreate
+		}
+		return nil
+	}
+	return domain.ErrUsernameGenerateFailed
 }
 
 func ValidatePassword(p string) error {
 	length := utf8.RuneCountInString(p)
 
 	if length < 8 || length > 16 {
-		return errors.New("Password must be between 8 and 16 characters")
+		return domain.ErrPasswordLength
 	}
 
 	hasLetter := false
@@ -61,16 +115,28 @@ func ValidatePassword(p string) error {
 	}
 
 	if !hasLetter {
-		return errors.New("Password don't have any letter")
+		return domain.ErrPasswordLetter
 	}
 
 	if !hasNumber {
-		return errors.New("Password don't have any number")
+		return domain.ErrPasswordDigit
 	}
 
 	if !hasSymbol {
-		return errors.New("Password don't have any special symbol")
+		return domain.ErrPasswordSymbol
 	}
 
 	return nil
+}
+
+func GenerateUsername() (string, error) {
+	digitRandom, err := rand.Int(rand.Reader, big.NewInt(1000000))
+
+	if err != nil {
+		return "", fmt.Errorf("can't provide random number for username: %w", err)
+	}
+
+	username := "user-" + digitRandom.String()
+
+	return username, nil
 }
