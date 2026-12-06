@@ -22,6 +22,14 @@ type SignupService struct {
 	repo UserRepository
 }
 
+func NewSignupService(
+	repo UserRepository,
+) *SignupService {
+	return &SignupService{
+		repo: repo,
+	}
+}
+
 func (s *SignupService) Signup(input SignupInput) error {
 	email := input.Email
 	password := input.Password

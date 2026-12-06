@@ -12,7 +12,10 @@ import (
 	"time"
 
 	"github.com/joho/godotenv"
+	"github.com/vion-15/nekoblog-app/auth-service/internal/auth/handlers"
+	"github.com/vion-15/nekoblog-app/auth-service/internal/auth/repository"
 	"github.com/vion-15/nekoblog-app/auth-service/internal/auth/routes"
+	"github.com/vion-15/nekoblog-app/auth-service/internal/auth/service"
 	"github.com/vion-15/nekoblog-app/auth-service/internal/common/database"
 	"github.com/vion-15/nekoblog-app/auth-service/internal/common/middleware"
 	"golang.org/x/time/rate"
@@ -25,12 +28,16 @@ func main() {
 		log.Fatal("Failed to load .env", errLoad)
 	}
 
-	_, errDB := database.ConnectDatabase()
+	db, errDB := database.ConnectDatabase()
 	if errDB != nil {
 		log.Fatalf("Failed connect to database: %v", errDB)
 	} else {
 		println("Database connected successfully")
 	}
+
+	userRepo := repository.NewPostgresUserRepository(db.Primary, db.Replica)
+	userService := service.NewSignupService(userRepo)
+	signupHandler := handlers.NewSignupHandler(userService)
 
 	port := os.Getenv("PORT")
 
@@ -48,7 +55,7 @@ func main() {
 
 	go limiter.StartCleanUp(ctx, 5*time.Minute)
 
-	r := routes.SetupRouter(limiter)
+	r := routes.SetupRouter(limiter, signupHandler)
 
 	server := &http.Server{
 		Addr:         ":" + port,

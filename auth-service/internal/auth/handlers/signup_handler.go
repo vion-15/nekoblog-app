@@ -20,7 +20,19 @@ type APIResponseDTO struct {
 	Message string `json:"message"`
 }
 
-func SignupHandler(c *gin.Context) {
+type SignupHandler struct {
+	service *service.SignupService
+}
+
+func NewSignupHandler(
+	service *service.SignupService,
+) *SignupHandler {
+	return &SignupHandler{
+		service: service,
+	}
+}
+
+func (s *SignupHandler) Signup(c *gin.Context) {
 	var input SignupRequestDTO
 
 	if err := c.ShouldBindJSON(&input); err != nil {
@@ -37,14 +49,12 @@ func SignupHandler(c *gin.Context) {
 	email := strings.ToLower(strings.TrimSpace(input.Email))
 	password := input.Password
 
-	signupService := &service.SignupService{}
-
 	request := service.SignupInput{
 		Email:    email,
 		Password: password,
 	}
 
-	err := signupService.Signup(request)
+	err := s.service.Signup(request)
 
 	if err != nil {
 		if errors.Is(err, domain.ErrEmailExists) {

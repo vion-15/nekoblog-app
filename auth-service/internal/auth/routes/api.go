@@ -6,7 +6,7 @@ import (
 	"github.com/vion-15/nekoblog-app/auth-service/internal/common/middleware"
 )
 
-func SetupRouter(limiter *middleware.IPRateLimiter) *gin.Engine {
+func SetupRouter(limiter *middleware.IPRateLimiter, signupHandler *handlers.SignupHandler) *gin.Engine {
 
 	r := gin.New()
 
@@ -29,7 +29,7 @@ func SetupRouter(limiter *middleware.IPRateLimiter) *gin.Engine {
 	{
 		api.Group("/auth")
 		{
-			api.POST("/signup", handlers.SignupHandler)
+			api.POST("/signup", signupHandler.Signup)
 		}
 	}
 

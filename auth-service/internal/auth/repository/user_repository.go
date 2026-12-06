@@ -10,14 +10,25 @@ import (
 )
 
 type PostgresUserRepository struct {
-	db *gorm.DB
+	primary *gorm.DB
+	replica *gorm.DB
+}
+
+func NewPostgresUserRepository(
+	primary *gorm.DB,
+	replica *gorm.DB,
+) *PostgresUserRepository {
+	return &PostgresUserRepository{
+		primary: primary,
+		replica: replica,
+	}
 }
 
 func (r *PostgresUserRepository) Create(user *models.User) error {
 
 	var pgError *pgconn.PgError
 
-	result := r.db.Create(user)
+	result := r.primary.Create(user)
 
 	if result.Error != nil {
 		if errors.As(result.Error, &pgError) {
@@ -40,7 +51,7 @@ func (r *PostgresUserRepository) CheckEmail(email string) error {
 
 	var user models.User
 
-	result := r.db.Where("email = ?", email).Take(&user)
+	result := r.primary.Where("email = ?", email).Take(&user)
 
 	if result.Error == nil {
 		return domain.ErrEmailExists
@@ -56,7 +67,7 @@ func (r *PostgresUserRepository) CheckEmail(email string) error {
 func (r *PostgresUserRepository) CheckUsername(username string) error {
 	var user models.User
 
-	result := r.db.Where("username = ?", username).Take(&user)
+	result := r.primary.Where("username = ?", username).Take(&user)
 
 	if result.Error == nil {
 		return domain.ErrUsernameExist
