@@ -3,7 +3,7 @@ services:
   auth-db:
     image: auth-service-db:primary
     env_file:
-      - path: ./auth-service/.env.development
+      - path: ./auth-service/.env.db-primary
         required: true
     volumes:
       - auth_data:/var/lib/postgresql
