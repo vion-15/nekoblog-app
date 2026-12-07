@@ -1,12 +1,18 @@
 package routes
 
 import (
+	"log/slog"
+
 	"github.com/gin-gonic/gin"
 	"github.com/vion-15/nekoblog-app/auth-service/internal/auth/handlers"
 	"github.com/vion-15/nekoblog-app/auth-service/internal/common/middleware"
 )
 
-func SetupRouter(limiter *middleware.IPRateLimiter, signupHandler *handlers.SignupHandler) *gin.Engine {
+func SetupRouter(
+	limiter *middleware.IPRateLimiter,
+	signupHandler *handlers.SignupHandler,
+	logger *slog.Logger,
+) *gin.Engine {
 
 	r := gin.New()
 
@@ -14,7 +20,7 @@ func SetupRouter(limiter *middleware.IPRateLimiter, signupHandler *handlers.Sign
 	r.Use(middleware.ConfigRequestID())
 
 	// Konfigurasi Logger
-	r.Use(middleware.ConfigLogger())
+	r.Use(middleware.ConfigLogger(logger))
 
 	// Middelware Recovery bawaan Gin
 	r.Use(gin.Recovery())
@@ -22,14 +28,12 @@ func SetupRouter(limiter *middleware.IPRateLimiter, signupHandler *handlers.Sign
 	// Konfigurasi CORS
 	r.Use(middleware.ConfigCORS())
 
-	// Konfigurasi RateLimiter
-	r.Use(middleware.ConfigRateLimiter(limiter))
-
 	api := r.Group("/api")
 	{
-		api.Group("/auth")
+		auth := api.Group("/auth")
+		auth.Use(middleware.ConfigRateLimiter(limiter))
 		{
-			api.POST("/signup", signupHandler.Signup)
+			auth.POST("/signup", signupHandler.Signup)
 		}
 	}
 

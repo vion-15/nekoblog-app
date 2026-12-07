@@ -35,6 +35,8 @@ func main() {
 		println("Database connected successfully")
 	}
 
+	logger := middleware.NewLogger()
+
 	userRepo := repository.NewPostgresUserRepository(db.Primary, db.Replica)
 	userService := service.NewSignupService(userRepo)
 	signupHandler := handlers.NewSignupHandler(userService)
@@ -55,7 +57,7 @@ func main() {
 
 	go limiter.StartCleanUp(ctx, 5*time.Minute)
 
-	r := routes.SetupRouter(limiter, signupHandler)
+	r := routes.SetupRouter(limiter, signupHandler, logger)
 
 	server := &http.Server{
 		Addr:         ":" + port,

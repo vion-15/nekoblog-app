@@ -53,7 +53,7 @@ func ConfigRateLimiter(limiter *IPRateLimiter) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		ip := c.ClientIP()
 		clientLimiter := limiter.GetLimiter(ip)
-		if clientLimiter.Allow() {
+		if !clientLimiter.Allow() {
 			c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{
 				"message": "Too many Requests",
 			})
