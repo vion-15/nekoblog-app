@@ -1,8 +1,10 @@
 package service
 
 import (
+	"errors"
 	"testing"
 
+	"github.com/vion-15/nekoblog-app/auth-service/internal/auth/domain"
 	"github.com/vion-15/nekoblog-app/auth-service/internal/models"
 )
 
@@ -58,5 +60,32 @@ func TestSignup(t *testing.T) {
 
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
+	}
+}
+
+func TestSignup_EmailAlreadyExists(t *testing.T) {
+	mockRepo := &MockUserRepository{
+		checkEmailErr: domain.ErrEmailExists,
+	}
+
+	signupService := NewSignupService(mockRepo)
+
+	input := SignupInput{
+		Email:    "test@gmail.com",
+		Password: "Test123@",
+	}
+
+	err := signupService.Signup(input)
+
+	if err == nil {
+		t.Fatalf("expected an error, got nil")
+	}
+
+	if !errors.Is(err, domain.ErrEmailExists) {
+		t.Fatalf("expected ErrEmailExists, got %v", err)
+	}
+
+	if mockRepo.createCalled {
+		t.Fatal("expected Create() not to be called")
 	}
 }
