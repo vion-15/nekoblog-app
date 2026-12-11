@@ -2,6 +2,8 @@ package service
 
 import (
 	"errors"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/vion-15/nekoblog-app/auth-service/internal/auth/domain"
@@ -153,5 +155,25 @@ func TestSignup_ValidatePassword(t *testing.T) {
 				t.Fatalf("unexpected error: got %v, want %v", err, tt.expected)
 			}
 		})
+	}
+}
+
+func TestSignup_GenerateUsername(t *testing.T) {
+	username, errUsername := GenerateUsername()
+
+	if errUsername != nil {
+		t.Fatalf("failed to generate username: %v", errUsername)
+	}
+
+	numberPrefix := strings.TrimPrefix(username, "user-")
+
+	_, errNumber := strconv.Atoi(numberPrefix)
+
+	if !strings.HasPrefix(username, "user-") {
+		t.Fatal("expected has user- prefix")
+	}
+
+	if errNumber != nil {
+		t.Fatalf("unexpected error, got: %v", errNumber)
 	}
 }
